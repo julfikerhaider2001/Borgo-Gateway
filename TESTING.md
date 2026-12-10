@@ -89,7 +89,7 @@ touched only in config mode (M1 = 1), relays not driven, nothing flashed, `/boot
 | G1.5 | W5500 initialises without error | `constructor: OK`, `active: True`, `status: 1` (ETH_STARTED, no link; ASSUMED from MicroPython's LAN status enum), `isconnected: False`, MAC `14:c1:9f:c1:4e:53` (ESP base MAC + 3), `active_after: False` | PASS |
 | G1.6 | Wi-Fi scan finds ≥1 AP at txpower 8 | `txpower_dBm: 8.0`, 3 APs: `AP1` ch 3 -73 dBm, `AP2` ch 3 -92, `AP3` ch 2 -94 (names hidden); radio off afterwards. Later scans found 3-5 APs | PASS |
 | G1.7 | BLE passive scan starts and stops cleanly | `ble_active: True`, `scan_done_event: True`, `ble_active_after: False`; 13 advertisements from 2 unique addresses (later runs 15-19 from 3) | PASS |
-| G1.8 | Heap within 5 % | HEAP_END 156224 vs HEAP_START 209056 = **-25.3 %** | FAIL (see note) |
+| G1.8 | No growth of free memory over repeated radio on/off cycles (drivers claim their memory once per boot). Revised criterion, accepted by the user on 2026-12-11; original "heap within 5 %" read -25.3 % (HEAP_END 156224 vs HEAP_START 209056) | Two further Wi-Fi + BLE cycles after the first stayed flat at 124064-124256 B; mem_alloc stayed about 5.3-5.6 KB | PASS |
 | G1.9 | LEDs: RUN steady, WIFI blinking 1 Hz | `RUN_gpio21: 1`, GPIO45 sampled every 250 ms `[0,0,1,1,0,0]`, Timer(0) left running; user visual check 2026-12-11: "run led is on, wifi led blinking" | PASS |
 
 Notes:
@@ -100,12 +100,49 @@ Notes:
   drop comes from the network drivers taking IDF heap the first time they start, and they keep it after
   `active(False)`. Attribution run after a second reset: flash -0.5 %, RTC -0.8 %, W5500 -8.7 %,
   Wi-Fi -24.7 %, BLE -40.6 % (cumulative). Two more Wi-Fi + BLE cycles left it flat (124064-124256 B), so
-  the cost is paid once per boot and doesn't grow per cycle. The 5 % criterion only makes sense if no radio
-  driver is started between the two readings. Keep the 8 MB PSRAM firmware (Gate 7) in mind if heap gets tight.
+  the cost is paid once per boot and doesn't grow per cycle. The original 5 % criterion only made sense if no
+  radio driver started between the two readings, so it was replaced by the revised G1.8 above.
+  Keep the 8 MB PSRAM firmware (Gate 7) in mind if heap gets tight.
 - **G1.9 timing:** the user's confirmation was relayed before the step-9 script had run in this session
   (the board had been reset twice since earlier LED use). The LED state above was measured after the script
   ran and matches what the user described.
-- **Wi-Fi margin for Gate 2:** the strongest AP was -73 dBm at 8 dBm TX with no antenna. If `AP1` is
-  the target router, move the gateway closer before Gate 2 (aim for -65 dBm or better).
-- `secrets_example.py` was renamed to `gateway_test/secrets.py` outside this test (gitignored, not read).
-  The deletion of `secrets_example.py` is not committed here.
+- **Wi-Fi margin for Gate 2:** the strongest AP was -73 dBm at 8 dBm TX with no antenna. The user chose to keep
+  the board where it is for Gate 2.
+- `secrets_example.py` had been renamed to `secrets.py` during Gate 1. It was restored afterwards with
+  `git checkout gateway_test/secrets_example.py`. The user's `gateway_test/secrets.py` exists alongside it and
+  is gitignored; it is never read or printed during the tests.
+
+## Gate 2 results (2026-12-11)
+
+Board-side scripts: `bench/gate2_a_connect.py` ... `bench/gate2_f_off.py`, plus `bench/gate2_diag_scan.py`.
+`secrets.py` was uploaded with `mpput.ps1` and stays on the device for Gate 4. No script prints the SSID or
+password; the configured network is not named here.
+
+| # | Criterion | Evidence | Result |
+|---|---|---|---|
+| G2.1 | secrets.py uploaded with hash MATCH, no secret printed | `/secrets.py size local=415 device=415 MATCH`; scripts print only connected / not connected and status codes | PASS |
+| G2.2 | DHCP IP within 20 s at txpower ≤ 13 dBm | After a fresh reset: `txpower 8.00 dBm: not connected after 20025 ms, status 1001`, same at 11.00 and 13.00 dBm; Wi-Fi turned off. No higher power tried | FAIL |
+| G2.3 | broker.hivemq.com resolves | Needs an IP | NOT RUN |
+| G2.4 | NTP sets the clock, year 2026 | Needs an IP | NOT RUN |
+| G2.5 | TCP to broker:1883 connects 5/5 | Needs an IP | NOT RUN |
+| G2.6 | 0 drops in 120 s | Needs an IP | NOT RUN |
+
+Diagnostic after the failure (8 dBm scan, compared on the device; the SSID is not printed), run twice:
+`ssid_is_placeholder: False pass_is_placeholder: False`, `target_visible: True`,
+`target: ch=3 rssi=-74 authmode=3` and `rssi=-75` (authmode 3 = WPA2-PSK).
+
+Notes:
+
+- The gateway hears the configured access point at -74/-75 dBm but never completes the connection. Status
+  1001 (CONNECTING) for the whole 20 s at every power level. With MicroPython's default of unlimited
+  reconnects, `status()` keeps reporting CONNECTING and hides the disconnect reason (ASSUMED from the ESP32
+  port's `network_wlan.c`).
+- Likely causes, not yet separated: (a) uplink too weak: without an antenna, 8-13 dBm from the gateway may not
+  reach the AP even though the AP's signal reaches the gateway; (b) a wrong password (only the user can check
+  `secrets.py`); (c) an AP-side restriction such as MAC filtering or WPA3-only / PMF settings.
+- Next diagnostic (needs approval): one connect at 8 dBm with `wlan.config(reconnects=2)` so that `status()`
+  returns the reason code: 200 beacon timeout, 201 no AP found, 202 wrong password, 203 association failed,
+  204 handshake timeout (MicroPython constants, ASSUMED). 202 or 204 at -74 dBm points to the password; 200 or
+  203 points to the radio link. Other ways forward: fit the Wi-Fi antenna, move the board closer to the router,
+  or test with a phone hotspot next to the board.
+- Device state after Gate 2: Wi-Fi inactive, files `/boot.py` (139 B) and `/secrets.py` (415 B).
