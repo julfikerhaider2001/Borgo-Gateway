@@ -13,6 +13,7 @@ A gate starts only after the previous one is approved in writing (`GATE N APPROV
 - Device tools, in `bench/tools/` (run from Git Bash with
   `powershell.exe -NoProfile -ExecutionPolicy Bypass -File <script> ...`):
   - `mpexec.ps1 -CodeFile <file.py>`: runs a snippet through the raw REPL and prints its output.
+  - `mpreset.ps1`: `machine.reset()` from the raw REPL, then confirms the `>>>` prompt.
   - `mpput.ps1 -LocalPath <file> -RemotePath </path>`: uploads a file and checks it by SHA-256. It never
     echoes the file contents. Prefix it with `MSYS_NO_PATHCONV=1` so Git Bash does not rewrite `/path`.
 
@@ -72,3 +73,39 @@ Notes:
 - The Mosquitto installer also registered and started a local **Mosquitto Broker** Windows service
   (`mosquitto`, AUTO_START, RUNNING, listening on 127.0.0.1:1883 and [::1]:1883 only). It is not used by
   this test and was left unchanged.
+
+## Gate 1 results (2026-12-11)
+
+Board-side scripts: `bench/gate1_a_identity.py` ... `bench/gate1_i_leds.py`, run in order with `mpexec.ps1`
+straight after `mpreset.ps1`. Wi-Fi never connected (scan only, 8 dBm), BLE scan passive only, LoRa
+touched only in config mode (M1 = 1), relays not driven, nothing flashed, `/boot.py` unchanged.
+
+| # | Criterion | Evidence | Result |
+|---|---|---|---|
+| G1.1 | Fresh reset + identity | `rst:0xc (RTC_SW_CPU_RST)`, `reset_cause: 2 HARD_RESET`, `MicroPython v1.26.0-preview.218.g2ce63b142.dirty on 2025-10-17`, `ESP32_GENERIC_S3`, unique_id `14c19fc14e50`, 160 MHz, HEAP_START 209056 (mem_alloc 2400) | PASS |
+| G1.2 | Flash 64 KB write/read hash match, file deleted | 65536 B written and read, sha256 `b20f4a52...6f0355` both sides, `HASH MATCH`; write 1351 ms = 47.4 KB/s, read 49.5 ms = 1292 KB/s; listing afterwards `['boot.py']` | PASS |
+| G1.3 | RTC +2 s ±1, temperature 20-70 °C | RTC set `(2026,12,11,4,12,0,0,0)`, after 2 s `rtc_delta_s: 2.000`, `ticks_ms_delta: 2000`; `mcu_temperature_C: 29` | PASS |
+| G1.4 | LoRa registers = factory, AUX high | M1 0 -> 1, `C1 00 09` written in config mode only, reply `c10009000000620017030000` = expected; M1 back to 0, `AUX_after: 1` | PASS |
+| G1.5 | W5500 initialises without error | `constructor: OK`, `active: True`, `status: 1` (ETH_STARTED, no link; ASSUMED from MicroPython's LAN status enum), `isconnected: False`, MAC `14:c1:9f:c1:4e:53` (ESP base MAC + 3), `active_after: False` | PASS |
+| G1.6 | Wi-Fi scan finds ≥1 AP at txpower 8 | `txpower_dBm: 8.0`, 3 APs: `AP1` ch 3 -73 dBm, `AP2` ch 3 -92, `AP3` ch 2 -94 (names hidden); radio off afterwards. Later scans found 3-5 APs | PASS |
+| G1.7 | BLE passive scan starts and stops cleanly | `ble_active: True`, `scan_done_event: True`, `ble_active_after: False`; 13 advertisements from 2 unique addresses (later runs 15-19 from 3) | PASS |
+| G1.8 | Heap within 5 % | HEAP_END 156224 vs HEAP_START 209056 = **-25.3 %** | FAIL (see note) |
+| G1.9 | LEDs: RUN steady, WIFI blinking 1 Hz | `RUN_gpio21: 1`, GPIO45 sampled every 250 ms `[0,0,1,1,0,0]`, Timer(0) left running; user visual check 2026-12-11: "run led is on, wifi led blinking" | PASS |
+
+Notes:
+
+- **G1.8 is a driver memory cost, not a leak.** On this build `gc.mem_free()` = free space in the 64000-byte
+  GC area + the largest block the IDF heap could still add ("max new split" in `micropython.mem_info()`).
+  The Python side stayed small (mem_alloc 2400 -> about 6000 B, mostly the test scripts' globals). The
+  drop comes from the network drivers taking IDF heap the first time they start, and they keep it after
+  `active(False)`. Attribution run after a second reset: flash -0.5 %, RTC -0.8 %, W5500 -8.7 %,
+  Wi-Fi -24.7 %, BLE -40.6 % (cumulative). Two more Wi-Fi + BLE cycles left it flat (124064-124256 B), so
+  the cost is paid once per boot and doesn't grow per cycle. The 5 % criterion only makes sense if no radio
+  driver is started between the two readings. Keep the 8 MB PSRAM firmware (Gate 7) in mind if heap gets tight.
+- **G1.9 timing:** the user's confirmation was relayed before the step-9 script had run in this session
+  (the board had been reset twice since earlier LED use). The LED state above was measured after the script
+  ran and matches what the user described.
+- **Wi-Fi margin for Gate 2:** the strongest AP was -73 dBm at 8 dBm TX with no antenna. If `AP1` is
+  the target router, move the gateway closer before Gate 2 (aim for -65 dBm or better).
+- `secrets_example.py` was renamed to `gateway_test/secrets.py` outside this test (gitignored, not read).
+  The deletion of `secrets_example.py` is not committed here.
