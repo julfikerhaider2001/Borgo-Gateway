@@ -8,8 +8,8 @@ Read `README.md` (board, pin map, firmware) and `TESTING.md` (gate plan, criteri
 | Gate | Result | Commit |
 |---|---|---|
 | 0 Preconditions | PASS | `4ad5b53` |
-| 1 Board health (on-board only) | PASS (G1.8 criterion revised and accepted by the owner) | `4ecc3e6` |
-| 2 Wi-Fi uplink | **FAIL**: G2.2, no IP address | `8167db2` |
+| 1 Board health (on-board only) | PASS (G1.8 criterion revised and accepted by the owner) | `1510782` |
+| 2 Wi-Fi uplink | **FAIL**: G2.2, no IP address | `90a9579` |
 | 3 MQTT link, 4 Deploy program, 5 Smoke test with HA end device, 6 Write-up | not started | |
 | 7 PSRAM firmware, 8 LoRa end device | later | |
 
