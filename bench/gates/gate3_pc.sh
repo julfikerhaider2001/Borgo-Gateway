@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Gate 3 PC side. Run from the repo root in Git Bash:  bash bench/gate3_pc.sh [COMx] [logdir]
-# Starts a timestamped subscriber, runs bench/gate3_a_session.py on the gateway, sends 20 pings once the
+# Gate 3 PC side. Run from the repo root in Git Bash:  bash bench/gates/gate3_pc.sh [COMx] [logdir]
+# Starts a timestamped subscriber, runs bench/gates/gate3_a_session.py on the gateway, sends 20 pings once the
 # gateway is online, then reports round trips, last-will timing and reconnect timing.
 # Timestamps: bash $EPOCHREALTIME when each line arrives (mosquitto_sub's %U is not supported on Windows).
 set -u
@@ -19,7 +19,7 @@ nap 3000
 echo "pc_start $EPOCHREALTIME"
 
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File bench/tools/mpexec.ps1 -Port "$PORT" \
-    -CodeFile bench/gate3_a_session.py -TimeoutMs 300000 > "$DEVLOG" 2>&1 &
+    -CodeFile bench/gates/gate3_a_session.py -TimeoutMs 300000 > "$DEVLOG" 2>&1 &
 DEVPID=$!
 
 for i in $(seq 1 60); do grep -q "$T/status online" "$SUBLOG" && break; nap 1000; done

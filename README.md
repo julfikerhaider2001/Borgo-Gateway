@@ -4,18 +4,34 @@ An industrial ESP32-S3R8 controller with RS485, LoRa (E22-400T22D, 410-493 MHz),
 2 DI, 2 AI (4-20 mA), 2 relays and an 8-28 V supply. It runs MicroPython.
 It is **not** a LoRaWAN gateway: the LoRa radio is Ebyte's own point-to-point protocol, so it only talks to other E22 modules.
 
-## Contents
+## Layout
 
-| Path | What |
+```
+gateway/              Program that runs on the ECM50 (MicroPython): every port to MQTT, status page on port 80
+  main.py               autostarts on the board
+  config.py             non-secret settings (uplink, Wi-Fi TX power, remote outputs on/off), read first
+  secrets_example.py    copy to secrets.py (gitignored) for Wi-Fi and MQTT credentials
+end_device/           ESP32 DevKit test end device (PlatformIO, Arduino); copy include/secrets.example.h to secrets.h
+bench/
+  gates/                one script per bench-test step (gate0_... to gate4_...), plus the PC-side drivers
+  tools/                mpexec / mpput / mpreset / mplisten: talk to the board's MicroPython over USB serial
+docs/
+  TESTING.md            bench-test plan and full results, gate by gate
+  report/               test report PDF (and the script that builds it)
+  photos/               photos of the kit
+vendor/ebyte-ecm50-a/ Ebyte's manuals, pin list, sample scripts and firmware images
+external/             third-party material, gitignored (Shoummo bhai's earlier project archive)
+HANDOFF.md            where the bench test stands and how to carry on
+```
+
+| Vendor file | What |
 |---|---|
-| `ECM50-A_docs/ECM50-A_User_Guide_EN_V1.1.pdf` | Ebyte software guide: Thonny, flashing, one test per port |
-| `ECM50-A_docs/ECM50-A_ProductManual_EN_V1.0.pdf` | Specs, wiring, what the LEDs mean |
-| `ECM50-A_docs/ECM50-A_Pin_List_V1.0.xlsx` | GPIO map |
-| `ECM50-A_docs/E22-xxxT22D-V2.2_UserManual_CN_V1.2.pdf` | LoRa module manual (Chinese): modes and registers |
-| `ECM50-A_docs/samples/` | Ebyte's sample scripts (see the known bugs below) |
-| `ECM50-A_docs/firmware/` | Ebyte MicroPython images `251017` (factory) and `260717` (octal PSRAM) |
-| `gateway_test/` | Our test program: every port to MQTT, plus a status page on port 80 |
-| `*.jpeg` | Photos of the kit |
+| `vendor/ebyte-ecm50-a/ECM50-A_User_Guide_EN_V1.1.pdf` | Ebyte software guide: Thonny, flashing, one test per port |
+| `vendor/ebyte-ecm50-a/ECM50-A_ProductManual_EN_V1.0.pdf` | Specs, wiring, what the LEDs mean |
+| `vendor/ebyte-ecm50-a/ECM50-A_Pin_List_V1.0.xlsx` | GPIO map |
+| `vendor/ebyte-ecm50-a/E22-xxxT22D-V2.2_UserManual_CN_V1.2.pdf` | LoRa module manual (Chinese): modes and registers |
+| `vendor/ebyte-ecm50-a/samples/` | Ebyte's sample scripts (see the known bugs below) |
+| `vendor/ebyte-ecm50-a/firmware/` | Ebyte MicroPython images `251017` (factory) and `260717` (octal PSRAM) |
 
 Source: Ebyte's public Drive folder (linked from the CNX Software article)
 https://drive.google.com/drive/folders/1re8_s5b_aYJRX2JCocJvN8VO6b9KduVX, and https://www.cdebyte.com/products/ECM50-A07.

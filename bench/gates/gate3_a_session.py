@@ -1,4 +1,4 @@
-# Gate 3: MQTT link. One run on the gateway, driven by bench/gate3_pc.sh on the PC.
+# Gate 3: MQTT link. One run on the gateway, driven by bench/gates/gate3_pc.sh on the PC.
 #  G3.1 connect to broker.hivemq.com:1883 (keepalive 60 s) with last will "offline" on <root>/status, publish "online"
 #  G3.2 echo every <root>/bench/ping payload to <root>/bench/pong for ECHO_S seconds (PC times the round trips)
 #  G3.3 publish <root>/bench/cut, then turn the Wi-Fi radio off WITHOUT an MQTT disconnect (unclean drop);

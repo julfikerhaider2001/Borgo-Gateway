@@ -1,5 +1,8 @@
 # Bench test: ECM50-A07 gateway
 
+> Paths in this file follow the repo layout of 2026-12-14 (`gateway/`, `bench/gates/`, `docs/`, `vendor/`).
+> Before that, the program was in `gateway_test/`, the bench scripts in `bench/`, and this file at the top level.
+
 Gated bench test of the Ebyte ECM50-A07 (ESP32-S3R8, MicroPython) before it goes into a project.
 A gate starts only after the previous one is approved in writing (`GATE N APPROVED`).
 
@@ -23,7 +26,7 @@ A gate starts only after the previous one is approved in writing (`GATE N APPROV
   is 0. Wi-Fi runs at reduced TX power with the gateway placed next to the router.
 - **No relay commands over the public broker.** Remote commands may only blink the WIFI LED (GPIO 45).
   The relays (GPIO 15/16) are not driven from MQTT during this test.
-- **No secrets in the repo.** Wi-Fi credentials live in `gateway_test/secrets.py` (gitignored) and are never
+- **No secrets in the repo.** Wi-Fi credentials live in `gateway/secrets.py` (gitignored) and are never
   printed or logged. Commit only `secrets_example.py`.
 - No firmware flashing and no change to `/boot.py` until Gate 7. Test files put on the device are deleted again.
 
@@ -35,7 +38,7 @@ A gate starts only after the previous one is approved in writing (`GATE N APPROV
 | 1 Board health | On-board only: RUN/WIFI LEDs, DI1/2, AI1/2 at 0 mA, BOOT key, RTC, heap, flash read/write | Every on-board check reads its expected value; no reset or exception during 10 min idle |
 | 2 Wi-Fi uplink | Station mode at reduced TX power: DHCP, DNS, NTP, TCP to the broker | IP lease received, `broker.hivemq.com` resolves, NTP time within 2 s of the PC, TCP connect to port 1883 succeeds |
 | 3 MQTT link | Connect with LWT, latency, drop and reconnect | LWT `offline` seen on an unclean drop; 20 round trips all answered, median latency recorded; reconnects within 30 s after Wi-Fi is cut |
-| 4 Deploy gateway program | `gateway_test/main.py` + `secrets.py` uploaded with `mpput`, autostart | Starts by itself after a power cycle; status page on port 80 loads; every topic publishes on schedule |
+| 4 Deploy gateway program | `gateway/main.py` + `secrets.py` uploaded with `mpput`, autostart | Starts by itself after a power cycle; status page on port 80 loads; every topic publishes on schedule |
 | 5 Smoke test with Home Assistant | End device: ESP32 DevKit V1 with custom firmware, via HiveMQ | Gateway to HA and HA to gateway (WIFI LED blink) both work; 30 min soak with no lost messages and no reboot |
 | 6 Write-up | Results, numbers, open issues | TESTING.md results complete, README updated, local commit reviewed before any push |
 | 7 (later) PSRAM firmware 260717 | Flash the octal-SPIRAM image, re-run Gates 1-4 | 8 MB PSRAM visible in `gc.mem_free()`; Gates 1-4 pass again |
@@ -52,7 +55,7 @@ A gate starts only after the previous one is approved in writing (`GATE N APPROV
 | G0.5 | TESTING.md written, local commit, nothing pushed, no secrets staged | This file and `bench/` committed locally; `secrets.py` not present or staged; no push | PASS |
 | G0.6 | Constraint recorded: no antennas fitted | See Constraints above | PASS |
 
-Baseline (`bench/gate0_baseline.py`, read-only):
+Baseline (`bench/gates/gate0_baseline.py`, read-only):
 
 ```
 uname: sysname='esp32', release='1.26.0-preview', machine='Generic ESP32S3 module with ESP32S3'
@@ -76,7 +79,7 @@ Notes:
 
 ## Gate 1 results (2026-12-11)
 
-Board-side scripts: `bench/gate1_a_identity.py` ... `bench/gate1_i_leds.py`, run in order with `mpexec.ps1`
+Board-side scripts: `bench/gates/gate1_a_identity.py` ... `bench/gates/gate1_i_leds.py`, run in order with `mpexec.ps1`
 straight after `mpreset.ps1`. Wi-Fi never connected (scan only, 8 dBm), BLE scan passive only, LoRa
 touched only in config mode (M1 = 1), relays not driven, nothing flashed, `/boot.py` unchanged.
 
@@ -109,12 +112,12 @@ Notes:
 - **Wi-Fi margin for Gate 2:** the strongest AP was -73 dBm at 8 dBm TX with no antenna. The user chose to keep
   the board where it is for Gate 2.
 - `secrets_example.py` had been renamed to `secrets.py` during Gate 1. It was restored afterwards with
-  `git checkout gateway_test/secrets_example.py`. The user's `gateway_test/secrets.py` exists alongside it and
+  `git checkout gateway/secrets_example.py`. The user's `gateway/secrets.py` exists alongside it and
   is gitignored; it is never read or printed during the tests.
 
 ## Gate 2 results (2026-12-11)
 
-Board-side scripts: `bench/gate2_a_connect.py` ... `bench/gate2_f_off.py`, plus `bench/gate2_diag_scan.py`.
+Board-side scripts: `bench/gates/gate2_a_connect.py` ... `bench/gates/gate2_f_off.py`, plus `bench/gates/gate2_diag_scan.py`.
 `secrets.py` was uploaded with `mpput.ps1` and stays on the device for Gate 4. No script prints the SSID or
 password; the configured network is not named here.
 
@@ -172,7 +175,7 @@ Notes:
 ## Gate 3 results (2026-12-14): PASS
 
 Run on 14 Dec 2026, 01:57:13-02:00:21 Dhaka (19:57-20:00 UTC on 13 Dec), about 3 min on the gateway.
-Gateway on COM4 after `mpreset.ps1`; `bench/gate3_pc.sh` ran `bench/gate3_a_session.py` (umqtt.simple, built into
+Gateway on COM4 after `mpreset.ps1`; `bench/gates/gate3_pc.sh` ran `bench/gates/gate3_a_session.py` (umqtt.simple, built into
 the firmware) and drove the PC side with Mosquitto 2.1.4. Broker `broker.hivemq.com:1883`, keepalive 60 s, last
 will `offline` (QoS 1) on `borgo/ecm50/14c19fc14e50/status`. Wi-Fi at 8 dBm. No relays, no LoRa. PC receive times come
 from bash `$EPOCHREALTIME`, because mosquitto_sub's `%U` format is not supported on Windows.
@@ -198,9 +201,9 @@ Notes:
 
 ## Gate 4 results (2026-12-14): PASS
 
-Run on 14 Dec 2026, 02:08-02:17 Dhaka. Before upload, `gateway_test/main.py` was made bench-safe:
+Run on 14 Dec 2026, 02:08-02:17 Dhaka. Before upload, `gateway/main.py` was made bench-safe:
 
-- Settings now come from a new non-secret `gateway_test/config.py` first, then `secrets.py`. The board's
+- Settings now come from a new non-secret `gateway/config.py` first, then `secrets.py`. The board's
   `secrets.py` says `UPLINK = 'eth'`; `config.py` sets `UPLINK = 'wifi'`, `WIFI_TXPOWER = 8`, `PERIOD_S = 5`,
   `ALLOW_REMOTE_OUTPUTS = False`. `secrets.py` was not read or changed (only its non-secret fields were listed).
 - With `ALLOW_REMOTE_OUTPUTS = False`, MQTT `do1/set`, `do2/set`, `lora/send`, `rs485/send` and the web page's relay
@@ -210,7 +213,7 @@ Run on 14 Dec 2026, 02:08-02:17 Dhaka. Before upload, `gateway_test/main.py` was
   New `bench/tools/mplisten.ps1` records the serial log with PC timestamps (optionally after a reset).
 
 `/config.py` (460 B) and `/main.py` (10205 B) uploaded with `mpput.ps1`, both `MATCH`; `compile()` on the board OK.
-Then `bench/gate4_pc.sh` (reset with serial capture, broker log, page fetch, command checks), then a manual power cycle.
+Then `bench/gates/gate4_pc.sh` (reset with serial capture, broker log, page fetch, command checks), then a manual power cycle.
 
 | # | Criterion | Evidence (Dhaka time) | Result |
 |---|---|---|---|
@@ -237,7 +240,7 @@ Arduino core 2.0.17, PubSubClient 2.8.0; RAM 14.0 % / flash 59.3 %). Device id `
 `borgo/enddev/b4ebcd`. Wi-Fi credentials in the gitignored `end_device/include/secrets.h`, created by the owner.
 Flashed by Claude on the owner's yes. Every 10 s it publishes `ed b4ebcd <seq>` to the gateway's `led/set`
 (the gateway's only allowed remote command), times the `led/ack`, counts the gateway's `io`, and reports every 60 s.
-The gateway now on COM4 (blue RS485 stick unplugged); `gateway_test/main.py` updated first so `led/ack` is sent
+The gateway now on COM4 (blue RS485 stick unplugged); `gateway/main.py` updated first so `led/ack` is sent
 on receipt, before the 0.9 s blink, and `io` carries `mem_free`.
 
 | # | Criterion | Evidence (Dhaka time) | Result |

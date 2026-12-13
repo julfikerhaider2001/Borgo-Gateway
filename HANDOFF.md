@@ -1,7 +1,7 @@
 # Handoff: ECM50-A07 gateway bench test
 
 State on 2026-12-14. For whoever picks up the bench test next (a person or a Claude session).
-Read `README.md` (board, pin map, firmware) and `TESTING.md` (gate plan, criteria, results) as well.
+Read `README.md` (board, pin map, firmware) and `docs/TESTING.md` (gate plan, criteria, results) as well.
 
 ## Where it stands
 
@@ -20,7 +20,7 @@ Do not start a gate until the owner writes `GATE N APPROVED` for the previous on
 
 **Gate 2 solved (2026-12-14).** The first run failed only because no Wi-Fi antenna was fitted. With the
 kit's TXWF-XPL-150 on the Wi-Fi ANT port, the gateway joins at 8 dBm in 3.2 s at -53 dBm, and DNS, NTP,
-TCP and the 120 s stability check all pass. Details are in `TESTING.md`.
+TCP and the 120 s stability check all pass. Details are in `docs/TESTING.md`.
 
 ## Board state now
 
@@ -40,7 +40,7 @@ TCP and the 120 s stability check all pass. Details are in `TESTING.md`.
   USB-RS485 stick in the kit are not radios.
 - Wi-Fi transmit power stays at 13 dBm or below. BLE scans are passive only.
 - On the public broker `broker.hivemq.com`, relay commands stay off: remote commands only blink the WIFI LED.
-- Never read or print `gateway_test/secrets.py`, and never commit Wi-Fi names or passwords. Upload it
+- Never read or print `gateway/secrets.py`, and never commit Wi-Fi names or passwords. Upload it
   only with `mpput.ps1`.
 - Report before every `git push` and wait for the owner's go-ahead.
 
@@ -75,7 +75,7 @@ TCP and the 120 s stability check all pass. Details are in `TESTING.md`.
 ## Open items
 
 - Gate 2 is solved: the missing Wi-Fi antenna was the cause. Gates 3 and 4 passed; Gate 5 passed except the soak, which the owner deferred. Next: the long soak (e.g. overnight), then Gate 6.
-- Gate 1 results in `TESTING.md` list nearby network names. Hiding them was proposed and not yet decided.
+- Gate 1 results in `docs/TESTING.md` list nearby network names. Hiding them was proposed and not yet decided.
 - A second unmarked mag-base whip in the kit has an unknown band (433 MHz or 4G): read its label before
   using it on an end device.
 - Gate 5 end device: an ESP32 DevKit V1 from the owner's Home Assistant nodes, with custom firmware

@@ -1,5 +1,5 @@
 # Gate 0 baseline: read-only snapshot of the ECM50-A07 (MicroPython).
-# Run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File bench/tools/mpexec.ps1 -CodeFile bench/gate0_baseline.py
+# Run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File bench/tools/mpexec.ps1 -CodeFile bench/gates/gate0_baseline.py
 # Touches no pins, radios or files: it only reads.
 import sys, os, gc, machine, binascii
 try:

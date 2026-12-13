@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Gate 4 PC side. Run from the repo root in Git Bash:  bash bench/gate4_pc.sh [COMx] [logdir] [noreset]
+# Gate 4 PC side. Run from the repo root in Git Bash:  bash bench/gates/gate4_pc.sh [COMx] [logdir] [noreset]
 # Records the gateway's serial log and all its MQTT topics while main.py starts, fetches the status page,
 # checks that a relay command over MQTT is ignored and that led/set is acknowledged.
 # With "noreset" it only listens: use that straight after a manual power cycle.

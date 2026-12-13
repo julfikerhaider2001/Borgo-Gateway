@@ -5,7 +5,7 @@
 #          ALLOW_REMOTE_OUTPUTS = True. Off by default: on a public broker anyone could send them.
 # Uplink : Ethernet (W5500) or Wi-Fi. Settings come from config.py (non-secret) first, then secrets.py.
 #
-# Pins are from ECM50-A_Pin_List_V1.0.xlsx (see ../ECM50-A_docs).
+# Pins are from ECM50-A_Pin_List_V1.0.xlsx (see ../vendor/ebyte-ecm50-a).
 #
 # MQTT topics, BASE = borgo/ecm50/<chip id>:
 #   BASE/status          online / offline (retained, last will)
