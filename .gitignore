@@ -1,3 +1,6 @@
 secrets.py
 __pycache__/
 *.mpy
+
+# Third-party archive: contains a plaintext Wi-Fi password and .exe tools, never commit
+Shoummo bhai provided/

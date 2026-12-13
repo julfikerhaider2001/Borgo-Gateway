@@ -146,3 +146,25 @@ Notes:
   203 points to the radio link. Other ways forward: fit the Wi-Fi antenna, move the board closer to the router,
   or test with a phone hotspot next to the board.
 - Device state after Gate 2: Wi-Fi inactive, files `/boot.py` (139 B) and `/secrets.py` (415 B).
+
+## Gate 2 re-run (2026-12-14): PASS
+
+What changed: the kit's Wi-Fi antenna (Ebyte TXWF-XPL-150, 2.4/5.8 GHz, SMA male) is now on the **Wi-Fi ANT**
+port, and the 433 MHz whip (6 dBi) on the **4G/LoRa ANT** port. The USB port changed: the gateway is now **COM4**
+and the blue USB-RS485 stick is **COM5** (both CH340; told apart by the `>>>` prompt). Same scripts, same network,
+same `secrets.py`, run straight after `mpreset.ps1`. LoRa not touched.
+
+| # | Criterion | Evidence | Result |
+|---|---|---|---|
+| G2.2 | DHCP IP within 20 s at txpower ≤ 13 dBm | `txpower 8.00 dBm: connected, IP after 3210 ms`; lease on a private /24, `rssi_dBm: -53`, `status: 1010` | PASS |
+| G2.3 | broker.hivemq.com resolves | `dns_ms: 39`, one address returned | PASS |
+| G2.4 | NTP sets the clock, year 2026, within 2 s of the PC | `ntp attempt 1: OK in 57 ms`; then `dev_utc 19:48:07` read between PC `19:48:07.66` and `19:48:08.43` (UTC) | PASS |
+| G2.5 | TCP to broker:1883 connects 5/5 | `tcp_ok: 5/5 median_ms: 287` (211-316 ms) | PASS |
+| G2.6 | 0 drops in 120 s | `samples: 25 connected: 25 drops: 0`, RSSI min -54 / median -53 / max -49 dBm | PASS |
+| G2.7 | Wi-Fi off afterwards, files unchanged | `wlan_active: False`, listing `boot.py 139`, `secrets.py 415` | PASS |
+
+Notes:
+
+- **Cause of the first failure, now PROVEN:** no Wi-Fi antenna. With the antenna the AP reads -53 dBm instead of
+  -74 dBm (about 21 dB better) and the board joins at the lowest power step, 8 dBm. The password and router were fine.
+- Shoummo bhai's earlier notes on the same model show the same failure and the same fix.
