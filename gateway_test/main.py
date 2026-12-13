@@ -15,10 +15,10 @@
 #   BASE/do1/set         send 1/0 (or ON/OFF) to switch relay 1   (do2 for relay 2)
 #   BASE/lora/send       payload is sent over LoRa as-is
 #   BASE/rs485/send      payload is sent out of RS485 as-is
-#   BASE/led/set         any payload: blink the WIFI LED 3 times, then echo the payload to BASE/led/ack
+#   BASE/led/set         any payload: echo it to BASE/led/ack at once, then blink the WIFI LED 3 times
 #                        (always allowed: the safe remote command for tests)
 
-import time, json, binascii, machine, network
+import time, json, binascii, machine, network, gc
 import asyncio
 from machine import Pin, UART, ADC, SPI
 from umqtt.simple import MQTTClient
@@ -100,13 +100,13 @@ def set_relay(n, on):
 
 
 async def blink(msg):
+    publish('led/ack', msg)          # ack on receipt, so round-trip timing excludes the blink
     for _ in range(3):
         led_wifi(0)
         await asyncio.sleep_ms(150)
         led_wifi(1)
         await asyncio.sleep_ms(150)
     led_wifi(1 if state['ip'] else 0)
-    publish('led/ack', msg)
 
 
 def on_mqtt(topic, msg):
@@ -165,7 +165,8 @@ def net_up():
 
 
 def io_snapshot():
-    return {'di': state['di'], 'ai_mA': state['ai_mA'], 'do': state['do'], 'uptime_s': state['uptime_s']}
+    return {'di': state['di'], 'ai_mA': state['ai_mA'], 'do': state['do'], 'uptime_s': state['uptime_s'],
+            'mem_free': gc.mem_free()}
 
 
 async def io_task():

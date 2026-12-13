@@ -229,3 +229,33 @@ Notes:
   PC. The gateway ran from its other supply or a charger; reconnect USB to use the bench tools again.
 - Board state after Gate 4: `/boot.py`, `/secrets.py`, `/config.py`, `/main.py`; `main.py` runs at every boot.
   To stop it, the tools send Ctrl-C; to remove it, delete `/main.py`.
+
+## Gate 5 results (2026-12-14): G5.1-G5.3 PASS, G5.4 soak DEFERRED
+
+End device: ESP32 DevKit V1 (ESP32-WROOM-32, CP210x on COM8), firmware `end_device/` (PlatformIO, espressif32 7.0.1,
+Arduino core 2.0.17, PubSubClient 2.8.0; RAM 14.0 % / flash 59.3 %). Device id `b4ebcd`, topics under
+`borgo/enddev/b4ebcd`. Wi-Fi credentials in the gitignored `end_device/include/secrets.h`, created by the owner.
+Flashed by Claude on the owner's yes. Every 10 s it publishes `ed b4ebcd <seq>` to the gateway's `led/set`
+(the gateway's only allowed remote command), times the `led/ack`, counts the gateway's `io`, and reports every 60 s.
+The gateway now on COM4 (blue RS485 stick unplugged); `gateway_test/main.py` updated first so `led/ack` is sent
+on receipt, before the 0.9 s blink, and `io` carries `mem_free`.
+
+| # | Criterion | Evidence (Dhaka time) | Result |
+|---|---|---|---|
+| G5.1 | End device → gateway, 10/10 | Run 1 (fw 1.0.0) 02:40:36-02:42:46: 14/14 acked. Run 2 (fw 1.0.1) 02:44:37-02:46:45: 13/13 acked; report `"sent":12,"acks":11,"unanswered":0,"lost":0` with the 12th acked the same second | PASS |
+| G5.2 | Gateway → end device, 10/10 | Run 2 report 02:46:35: `"io_rx":23,"io_gaps":0` in 120 s (5 s period), plus every `led/ack` | PASS |
+| G5.3 | Delay under 2 s (95th percentile) | Run 1 first 10 round trips 725-937 ms; run 2 `"rtt_avg_ms":809,"rtt_max_ms":1033`; all under 2 s | PASS |
+| G5.4 | 30 min soak: 0 reconnects, memory steady | Deferred by the owner on 2026-12-14 (option 3), to be run later as a longer soak. Seen in 2 min: `"mqtt_connects":1,"wifi_drops":0`, end-device heap 251.8 KB steady | DEFERRED |
+
+Notes:
+
+- **End-device bug found and fixed:** firmware 1.0.0 dropped any payload of 80 characters or more, and the gateway's
+  `io` (about 95 characters once `mem_free` was added) was silently dropped, so run 1 showed `"io_rx":0`. 1.0.1 uses a
+  256-byte buffer; the 512-byte MQTT buffer still caps the size.
+- **DevKit power:** on the first boots the DevKit's USB port disappeared about 0.5 s after the program started Wi-Fi,
+  twice (`rst:0x1 POWERON_RESET`, then "port closed"). ASSUMED power sag at Wi-Fi start. Fixed by the owner
+  plugging it straight into the laptop.
+- Gateway `mem_free` in `io` saw-tooths from about 136 KB down to about 95 KB, then recovers after garbage collection
+  (02:46:19 → 02:46:24). Normal for MicroPython; the soak must show the high point stays level.
+- AI1/AI2 read 0.03 and 0.54 mA once each with nothing wired (02:44:33, 02:46:34). ASSUMED floating-input noise.
+- The DevKit keeps sending a command every 10 s while it is powered, so the gateway's WIFI LED keeps blinking.

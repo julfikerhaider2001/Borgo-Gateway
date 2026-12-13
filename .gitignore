@@ -4,3 +4,13 @@ __pycache__/
 
 # Third-party archive: contains a plaintext Wi-Fi password and .exe tools, never commit
 Shoummo bhai provided/
+
+# Firmware and key material, never commit
+secrets.h
+.env*
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+.pio/
