@@ -1,0 +1,9 @@
+# Never convert line endings in binary files
+*.pdf binary
+*.bin binary
+*.xlsx binary
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.rar binary
+*.zip binary
