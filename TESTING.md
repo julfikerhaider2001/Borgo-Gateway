@@ -196,7 +196,7 @@ Notes:
   was interrupted by the user; all results were already logged. It now stops the subscriber 3 s after the gateway finishes.
 - Device state after Gate 3: Wi-Fi inactive, files `/boot.py` and `/secrets.py` only (the script runs from RAM).
 
-## Gate 4 results (2026-12-14): PASS (LED blink by eye still to be confirmed)
+## Gate 4 results (2026-12-14): PASS
 
 Run on 14 Dec 2026, 02:08-02:17 Dhaka. Before upload, `gateway_test/main.py` was made bench-safe:
 
@@ -219,7 +219,7 @@ Then `bench/gate4_pc.sh` (reset with serial capture, broker log, page fetch, com
 | G4.3 | Every topic publishes on schedule | 20 `io` messages from 02:08:21 to 02:09:58, intervals 4.79-5.26 s (set to 5 s); `status online` retained; `io` resumed at 02:16:26 after the power cycle | PASS |
 | G4.4 | No errors in the serial log | 100 s boot log after the reset: the program printed no errors. The firmware prints `E (301) quad_psram: PSRAM ID read error ...` and `E (302) esp_psram: PSRAM enabled but initialization failed` at every boot (known, see Gate 7). Not re-read after the power cycle because the USB cable was then not connected to the PC | PASS |
 | G4.5 | Remote outputs locked | `POST /do1/1` → `{"error": "relays disabled (ALLOW_REMOTE_OUTPUTS = False)"}`; MQTT `do1/set 1` → serial `ignored (remote outputs disabled): do1/set`; `io` kept `"do": [0, 0]` | PASS |
-| G4.6 | LED command acknowledged | `led/set` → `led/ack` 1.6 s after the broker relayed it (0.9 s of that is the blink); after the power cycle 3 more at 02:17:12, 02:17:20, 02:17:27. Blink by eye: to be confirmed by the user | PASS (visual pending) |
+| G4.6 | LED command acknowledged | `led/set` → `led/ack` 1.6 s after the broker relayed it (0.9 s of that is the blink); after the power cycle 3 more at 02:17:12, 02:17:20, 02:17:27. Blink seen by the user (confirmed 2026-12-14) | PASS |
 
 Notes:
 

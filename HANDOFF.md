@@ -11,7 +11,7 @@ Read `README.md` (board, pin map, firmware) and `TESTING.md` (gate plan, criteri
 | 1 Board health (on-board only) | PASS (G1.8 criterion revised and accepted by the owner) | `1510782` |
 | 2 Wi-Fi uplink | PASS on re-run 2026-12-14 with the Wi-Fi antenna fitted (first run FAIL, `90a9579`) | `a70ede1` |
 | 3 MQTT link | PASS 2026-12-14 (online 5.2 s, 20/20 round trips median 0.85 s, last will 90 s, reconnect 3.3 s) | `354241c` |
-| 4 Deploy program | PASS 2026-12-14 (autostart after reset and power cycle, page, io every 5 s, remote outputs locked); LED blink by eye pending | this commit |
+| 4 Deploy program | PASS 2026-12-14 (autostart after reset and power cycle, page, io every 5 s, remote outputs locked) | `b5fa938` |
 | 5 Smoke test with HA end device, 6 Write-up | not started | |
 | 7 PSRAM firmware, 8 LoRa end device | later | |
 
