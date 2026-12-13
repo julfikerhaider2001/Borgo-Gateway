@@ -19,6 +19,8 @@ function Read-Until([string]$end, [int]$ms) {
   }
   return $b
 }
+$p.Write(("`r"+[char]3+[char]3))                           # Ctrl-C twice: stop main.py if it is running
+Start-Sleep -Milliseconds 300; $null = $p.ReadExisting()
 $p.Write(("`r"+[char]1))                                   # enter raw REPL
 $null = Read-Until "raw REPL; CTRL-B to exit`r`n>" 3000
 $bytes = [Text.Encoding]::UTF8.GetBytes($code)

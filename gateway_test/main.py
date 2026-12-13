@@ -1,8 +1,9 @@
 # ECM50-A07 gateway test: every port -> MQTT, plus a status page on port 80.
 #
 # Inputs : DI1/DI2, AI1/AI2 (4-20 mA), LoRa (E22-400T22D, transparent), RS485
-# Outputs: relays DO1/DO2, LoRa send, RS485 send (from MQTT or the web page)
-# Uplink : Ethernet (W5500) or Wi-Fi, chosen in secrets.py
+# Outputs: relays DO1/DO2, LoRa send, RS485 send (from MQTT or the web page), only when
+#          ALLOW_REMOTE_OUTPUTS = True. Off by default: on a public broker anyone could send them.
+# Uplink : Ethernet (W5500) or Wi-Fi. Settings come from config.py (non-secret) first, then secrets.py.
 #
 # Pins are from ECM50-A_Pin_List_V1.0.xlsx (see ../ECM50-A_docs).
 #
@@ -14,6 +15,8 @@
 #   BASE/do1/set         send 1/0 (or ON/OFF) to switch relay 1   (do2 for relay 2)
 #   BASE/lora/send       payload is sent over LoRa as-is
 #   BASE/rs485/send      payload is sent out of RS485 as-is
+#   BASE/led/set         any payload: blink the WIFI LED 3 times, then echo the payload to BASE/led/ack
+#                        (always allowed: the safe remote command for tests)
 
 import time, json, binascii, machine, network
 import asyncio
@@ -21,13 +24,20 @@ from machine import Pin, UART, ADC, SPI
 from umqtt.simple import MQTTClient
 
 try:
+    import config
+except ImportError:
+    config = None
+try:
     import secrets
 except ImportError:
     secrets = None
 
 
 def cfg(name, default=None):
-    return getattr(secrets, name, default) if secrets else default
+    for m in (config, secrets):
+        if m is not None and hasattr(m, name):
+            return getattr(m, name)
+    return default
 
 
 UPLINK = cfg('UPLINK', 'eth')            # 'eth' or 'wifi'
@@ -35,6 +45,7 @@ MQTT_HOST = cfg('MQTT_HOST', 'broker.hivemq.com')
 MQTT_PORT = cfg('MQTT_PORT', 1883)
 RS485_BAUD = cfg('RS485_BAUD', 9600)
 PERIOD_S = cfg('PERIOD_S', 5)
+ALLOW_REMOTE_OUTPUTS = cfg('ALLOW_REMOTE_OUTPUTS', False)
 
 UID = binascii.hexlify(machine.unique_id()).decode()
 BASE = 'borgo/ecm50/' + UID
@@ -88,8 +99,24 @@ def set_relay(n, on):
     publish('io', io_snapshot())
 
 
+async def blink(msg):
+    for _ in range(3):
+        led_wifi(0)
+        await asyncio.sleep_ms(150)
+        led_wifi(1)
+        await asyncio.sleep_ms(150)
+    led_wifi(1 if state['ip'] else 0)
+    publish('led/ack', msg)
+
+
 def on_mqtt(topic, msg):
     t = topic.decode()[len(BASE) + 1:]
+    if t == 'led/set':
+        asyncio.create_task(blink(msg[:64]))
+        return
+    if not ALLOW_REMOTE_OUTPUTS:
+        print('ignored (remote outputs disabled):', t)
+        return
     if t in ('do1/set', 'do2/set'):
         set_relay(int(t[2]) - 1, msg.strip().upper() in (b'1', b'ON', b'TRUE'))
     elif t == 'lora/send':
@@ -122,6 +149,7 @@ def net_up():
     if UPLINK == 'wifi':
         nic = network.WLAN(network.STA_IF)
         nic.active(True)
+        nic.config(txpower=cfg('WIFI_TXPOWER', 8))
         nic.connect(cfg('WIFI_SSID'), cfg('WIFI_PASS'))
     else:
         spi = SPI(1, sck=Pin(12), mosi=Pin(11), miso=Pin(13))
@@ -222,8 +250,11 @@ async def http(reader, writer):
         method, path = (parts[0], parts[1]) if len(parts) > 1 else ('GET', '/')
         ctype, body = 'application/json', None
         if method == 'POST' and path[:3] == '/do' and len(path) == 6:   # /do1/1
-            set_relay(int(path[3]) - 1, path[5] == '1')
-            body = json.dumps(state['do'])
+            if ALLOW_REMOTE_OUTPUTS:
+                set_relay(int(path[3]) - 1, path[5] == '1')
+                body = json.dumps(state['do'])
+            else:
+                body = json.dumps({'error': 'relays disabled (ALLOW_REMOTE_OUTPUTS = False)'})
         elif path == '/api':
             body = json.dumps(state)
         else:
@@ -239,7 +270,7 @@ async def http(reader, writer):
 
 
 async def main():
-    print('ECM50 gateway test, id', UID, 'uplink', UPLINK)
+    print('ECM50 gateway test, id', UID, 'uplink', UPLINK, 'remote outputs', ALLOW_REMOTE_OUTPUTS)
     try:
         nic = net_up()
         state['ip'] = nic.ifconfig()[0]

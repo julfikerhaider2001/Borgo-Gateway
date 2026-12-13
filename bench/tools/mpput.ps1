@@ -45,6 +45,8 @@ function Invoke-Raw([string]$code, [int]$ms = 10000) {
 
 $status = 'MISMATCH'; $remoteSize = -1
 try {
+  $p.Write(("`r"+[char]3+[char]3))                         # Ctrl-C twice: stop main.py if it is running
+  Start-Sleep -Milliseconds 300; $null = $p.ReadExisting()
   $p.Write(("`r"+[char]1))
   $null = Read-Until "raw REPL; CTRL-B to exit`r`n>" 3000
   $r = Invoke-Raw "import binascii`r`n_f=open('$RemotePath','wb')`r`n"

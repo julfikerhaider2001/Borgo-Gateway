@@ -195,3 +195,37 @@ Notes:
 - The PC script waited for the subscriber's 330 s `-W` limit after the test had finished, which looked like a hang and
   was interrupted by the user; all results were already logged. It now stops the subscriber 3 s after the gateway finishes.
 - Device state after Gate 3: Wi-Fi inactive, files `/boot.py` and `/secrets.py` only (the script runs from RAM).
+
+## Gate 4 results (2026-12-14): PASS (LED blink by eye still to be confirmed)
+
+Run on 14 Dec 2026, 02:08-02:17 Dhaka. Before upload, `gateway_test/main.py` was made bench-safe:
+
+- Settings now come from a new non-secret `gateway_test/config.py` first, then `secrets.py`. The board's
+  `secrets.py` says `UPLINK = 'eth'`; `config.py` sets `UPLINK = 'wifi'`, `WIFI_TXPOWER = 8`, `PERIOD_S = 5`,
+  `ALLOW_REMOTE_OUTPUTS = False`. `secrets.py` was not read or changed (only its non-secret fields were listed).
+- With `ALLOW_REMOTE_OUTPUTS = False`, MQTT `do1/set`, `do2/set`, `lora/send`, `rs485/send` and the web page's relay
+  POSTs are refused. New safe command `led/set`: blinks the WIFI LED 3 times and echoes the payload to `led/ack`.
+- Wi-Fi TX power is set from config (was the driver default, about 20 dBm).
+- `mpexec.ps1` and `mpput.ps1` now send Ctrl-C twice first, so they still work while `main.py` runs.
+  New `bench/tools/mplisten.ps1` records the serial log with PC timestamps (optionally after a reset).
+
+`/config.py` (460 B) and `/main.py` (10205 B) uploaded with `mpput.ps1`, both `MATCH`; `compile()` on the board OK.
+Then `bench/gate4_pc.sh` (reset with serial capture, broker log, page fetch, command checks), then a manual power cycle.
+
+| # | Criterion | Evidence (Dhaka time) | Result |
+|---|---|---|---|
+| G4.1 | Starts by itself after a reset and after a power cycle | Reset 02:08:14.9: `ECM50 gateway test ... uplink wifi remote outputs False` 02:08:15.4, `Network up` 02:08:17.7, `MQTT connected` 02:08:21.4. Power cycle by the user: last `io` before the gap 02:14:52, broker `offline` (last will) 02:16:22 (+90 s), `online` 02:16:26 by itself; `/api` `uptime_s: 72` at about 02:17:38, so about 6 s from power-on to online | PASS |
+| G4.2 | Status page on port 80 loads | `GET /` 200, 1330 B, 0.31 s; `GET /api` 200 in 0.86 s, `{"ip": "192.168.1.110", "uplink": "wifi", "mqtt": true, "do": [0, 0], ...}`; `/api` 200 again after the power cycle | PASS |
+| G4.3 | Every topic publishes on schedule | 20 `io` messages from 02:08:21 to 02:09:58, intervals 4.79-5.26 s (set to 5 s); `status online` retained; `io` resumed at 02:16:26 after the power cycle | PASS |
+| G4.4 | No errors in the serial log | 100 s boot log after the reset: the program printed no errors. The firmware prints `E (301) quad_psram: PSRAM ID read error ...` and `E (302) esp_psram: PSRAM enabled but initialization failed` at every boot (known, see Gate 7). Not re-read after the power cycle because the USB cable was then not connected to the PC | PASS |
+| G4.5 | Remote outputs locked | `POST /do1/1` → `{"error": "relays disabled (ALLOW_REMOTE_OUTPUTS = False)"}`; MQTT `do1/set 1` → serial `ignored (remote outputs disabled): do1/set`; `io` kept `"do": [0, 0]` | PASS |
+| G4.6 | LED command acknowledged | `led/set` → `led/ack` 1.6 s after the broker relayed it (0.9 s of that is the blink); after the power cycle 3 more at 02:17:12, 02:17:20, 02:17:27. Blink by eye: to be confirmed by the user | PASS (visual pending) |
+
+Notes:
+
+- AI1/AI2 read 0.00 mA and DI1/DI2 read 0, as expected with nothing wired.
+- The last will after the power cut arrived 90 s after the last packet, the same as Gate 3.
+- After the power cycle Windows listed no COM ports: the gateway's USB (and the RS485 stick) were not connected to the
+  PC. The gateway ran from its other supply or a charger; reconnect USB to use the bench tools again.
+- Board state after Gate 4: `/boot.py`, `/secrets.py`, `/config.py`, `/main.py`; `main.py` runs at every boot.
+  To stop it, the tools send Ctrl-C; to remove it, delete `/main.py`.
