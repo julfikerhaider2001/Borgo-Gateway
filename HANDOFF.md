@@ -10,7 +10,8 @@ Read `README.md` (board, pin map, firmware) and `TESTING.md` (gate plan, criteri
 | 0 Preconditions | PASS | `4ad5b53` |
 | 1 Board health (on-board only) | PASS (G1.8 criterion revised and accepted by the owner) | `1510782` |
 | 2 Wi-Fi uplink | PASS on re-run 2026-12-14 with the Wi-Fi antenna fitted (first run FAIL, `90a9579`) | this commit |
-| 3 MQTT link, 4 Deploy program, 5 Smoke test with HA end device, 6 Write-up | not started | |
+| 3 MQTT link | PASS 2026-12-14 (online 5.2 s, 20/20 round trips median 0.85 s, last will 90 s, reconnect 3.3 s) | this commit |
+| 4 Deploy program, 5 Smoke test with HA end device, 6 Write-up | not started | |
 | 7 PSRAM firmware, 8 LoRa end device | later | |
 
 Do not start a gate until the owner writes `GATE N APPROVED` for the previous one.
@@ -68,7 +69,7 @@ TCP and the 120 s stability check all pass. Details are in `TESTING.md`.
 
 ## Open items
 
-- Gate 2 is solved: the missing Wi-Fi antenna was the cause. Next is Gate 3, after the owner approves Gate 2.
+- Gate 2 is solved: the missing Wi-Fi antenna was the cause. Gate 3 passed. Next is Gate 4, after the owner writes `GATE 3 APPROVED`.
 - Gate 1 results in `TESTING.md` list nearby network names. Hiding them was proposed and not yet decided.
 - A second unmarked mag-base whip in the kit has an unknown band (433 MHz or 4G): read its label before
   using it on an end device.

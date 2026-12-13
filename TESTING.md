@@ -168,3 +168,30 @@ Notes:
 - **Cause of the first failure, now PROVEN:** no Wi-Fi antenna. With the antenna the AP reads -53 dBm instead of
   -74 dBm (about 21 dB better) and the board joins at the lowest power step, 8 dBm. The password and router were fine.
 - Shoummo bhai's earlier notes on the same model show the same failure and the same fix.
+
+## Gate 3 results (2026-12-14): PASS
+
+Run on 14 Dec 2026, 01:57:13-02:00:21 Dhaka (19:57-20:00 UTC on 13 Dec), about 3 min on the gateway.
+Gateway on COM4 after `mpreset.ps1`; `bench/gate3_pc.sh` ran `bench/gate3_a_session.py` (umqtt.simple, built into
+the firmware) and drove the PC side with Mosquitto 2.1.4. Broker `broker.hivemq.com:1883`, keepalive 60 s, last
+will `offline` (QoS 1) on `borgo/ecm50/14c19fc14e50/status`. Wi-Fi at 8 dBm. No relays, no LoRa. PC receive times come
+from bash `$EPOCHREALTIME`, because mosquitto_sub's `%U` format is not supported on Windows.
+
+| # | Criterion | Evidence (times are Dhaka) | Result |
+|---|---|---|---|
+| G3.1 | Connect with last will, `online` seen by the PC | `G3.1 wifi_ms: 2364 txpower: 8.0 rssi: -53 mqtt_online_ms: 5217`; PC saw `status online` at 01:57:16 | PASS |
+| G3.2 | 20 round trips PC → gateway → PC, all answered, median recorded | `G3.2 echoed: 20`, PC got 20/20 pongs 01:57:19-01:57:47. RTT median 850 ms, min 699, max 3255 (ping 1, which includes the PC publisher's connect); pings 3-20: median 842 ms, max 1051 ms | PASS |
+| G3.3 | Last will on an unclean drop within about 90 s | `bench/cut` at 01:58:17, radio off with no DISCONNECT; `status offline` at 01:59:47 = **90.0 s** later (1.5 × keepalive) | PASS |
+| G3.4 | Reconnects by itself within 30 s | Radio on after 120 s; `G3.4 wifi_ms: 1827 mqtt_online_ms: 3297 rssi: -54`; PC saw `online` at 02:00:20 | PASS |
+
+Baseline for comparison: PC → broker → PC alone measured 226-373 ms (persistent publisher), so the gateway leg adds
+about 0.5 s. ASSUMED: most of that is the round trip to the broker's Frankfurt address (52.28.90.239) and Wi-Fi power save.
+
+Notes:
+
+- **Script bug found and fixed (not a gateway fault):** the run ended with `client.disconnect()` followed at once by
+  `wlan.active(False)`, so the DISCONNECT never left the board and the broker posted a stray `offline` at 02:01:50,
+  90 s later. The script now waits 1.5 s before turning the radio off. The Gate 4 program needs the same wait.
+- The PC script waited for the subscriber's 330 s `-W` limit after the test had finished, which looked like a hang and
+  was interrupted by the user; all results were already logged. It now stops the subscriber 3 s after the gateway finishes.
+- Device state after Gate 3: Wi-Fi inactive, files `/boot.py` and `/secrets.py` only (the script runs from RAM).
